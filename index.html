@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>News Summarizer & Web Reader - Trình tóm tắt tin tức AI thông minh</title>
+    <meta name="description" content="Ứng dụng web giúp tìm kiếm, đọc báo và tóm tắt tin tức thời gian thực sử dụng trí tuệ nhân tạo Gemini AI và Jina Reader.">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Markdown Parser -->
+    <script src="https://cdn.jsdelivr.net/npm/markdown-it@14.1.0/dist/markdown-it.min.js"></script>
+    <link rel="stylesheet" href="index.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar Cài đặt -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <span class="logo-icon"><i data-lucide="sparkles"></i></span>
+                    <h2>News AI</h2>
+                </div>
+            </div>
+            
+            <div class="sidebar-content">
+                <div class="setting-card">
+                    <h3><i data-lucide="key-round"></i> Cấu hình API</h3>
+                    <p class="setting-desc">Nhập khóa API Gemini để kích hoạt bộ não AI của ứng dụng. Khóa được lưu trực tiếp trên trình duyệt của bạn.</p>
+                    <div class="input-group">
+                        <label for="api-key-input">Danh sách Gemini API Keys</label>
+                        <textarea id="api-key-input" placeholder="Nhập các khóa API Gemini, mỗi dòng 1 khóa. Hệ thống sẽ tự động xoay vòng nếu một khóa hết hạn mức (429)."></textarea>
+                    </div>
+                    <button id="save-api-key-btn" class="btn btn-primary btn-block">Lưu khóa API</button>
+                    <div id="api-status-badge" class="status-badge status-disconnected">
+                        <span class="dot"></span> <span class="status-text">Chưa cấu hình API Key</span>
+                    </div>
+                </div>
+
+                <div class="info-card">
+                    <h3><i data-lucide="info"></i> Về ứng dụng</h3>
+                    <p>Ứng dụng này sử dụng:</p>
+                    <ul>
+                        <li><strong>Gemini 2.5 Flash</strong>: Cho khả năng suy luận nhanh và tích hợp Google Search Grounding.</li>
+                        <li><strong>Jina Reader API</strong>: Giúp phân tích nội dung trang web không quảng cáo.</li>
+                    </ul>
+                </div>
+            </div>
+            
+            <div class="sidebar-footer">
+                <p>Thiết kế bởi Antigravity 💜</p>
+            </div>
+        </aside>
+
+        <!-- Vùng Nội dung Chính -->
+        <main class="main-content">
+            <!-- Header chuyển đổi Tab -->
+            <header class="main-header">
+                <div class="tabs">
+                    <button class="tab-btn active" data-tab="news-tab">
+                        <i data-lucide="search"></i> Săn Tin Tức Mới Nhất
+                    </button>
+                    <button class="tab-btn" data-tab="read-tab">
+                        <i data-lucide="chrome"></i> Đọc & Tóm Tắt Trang Web
+                    </button>
+                </div>
+            </header>
+
+            <!-- Nội dung các Tab -->
+            <div class="tab-content-wrapper">
+                <!-- TAB 1: Săn tin tức -->
+                <section id="news-tab" class="tab-panel active">
+                    <div class="panel-header">
+                        <h1>Săn Tin Tức Thời Gian Thực</h1>
+                        <p>Tìm kiếm bất kỳ chủ đề nào, AI sẽ tự động tra cứu Google và tổng hợp bản tin chi tiết bằng tiếng Việt.</p>
+                    </div>
+
+                    <div class="action-card">
+                        <div class="search-box">
+                            <i data-lucide="search" class="search-icon"></i>
+                            <input type="text" id="news-query-input" placeholder="Nhập chủ đề bạn muốn săn tin (ví dụ: Lynk & Co Z02, Giá vàng hôm nay, OpenAI Sora...)">
+                            <button id="search-news-btn" class="btn btn-accent">Tổng hợp tin</button>
+                        </div>
+                    </div>
+
+                    <div class="result-container" id="news-result-container">
+                        <div class="empty-state" id="news-empty-state">
+                            <i data-lucide="newspaper"></i>
+                            <p>Nhập từ khóa và nhấn <strong>Tổng hợp tin</strong> để xem tin tức mới nhất từ Google Search.</p>
+                        </div>
+
+                        <!-- Skeleton Loading -->
+                        <div class="skeleton-loader hidden" id="news-loader">
+                            <div class="skeleton-line title"></div>
+                            <div class="skeleton-line short"></div>
+                            <div class="skeleton-line paragraph"></div>
+                            <div class="skeleton-line paragraph"></div>
+                            <div class="skeleton-line paragraph"></div>
+                        </div>
+
+                        <!-- Vùng hiển thị kết quả -->
+                        <div class="result-display hidden" id="news-result-display">
+                            <div class="result-header">
+                                <span class="badge"><i data-lucide="check-circle-2"></i> Đã tổng hợp xong</span>
+                                <button class="btn-icon copy-btn" id="copy-news-btn" title="Sao chép nội dung"><i data-lucide="copy"></i></button>
+                            </div>
+                            <div class="markdown-body" id="news-result-content"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- TAB 2: Đọc & Tóm tắt Web -->
+                <section id="read-tab" class="tab-panel">
+                    <div class="panel-header">
+                        <h1>Đọc & Tóm Tắt Liên Kết</h1>
+                        <p>Dán địa chỉ một bài báo hoặc trang web bất kỳ để AI đọc trực tiếp và tóm tắt toàn bộ nội dung cho bạn.</p>
+                    </div>
+
+                    <div class="action-card">
+                        <div class="search-box">
+                            <i data-lucide="link" class="search-icon"></i>
+                            <input type="url" id="read-url-input" placeholder="Nhập liên kết bài báo (ví dụ: https://vnexpress.net/...)">
+                            <button id="read-url-btn" class="btn btn-accent">Tóm tắt</button>
+                        </div>
+                    </div>
+
+                    <div class="result-container" id="read-result-container">
+                        <div class="empty-state" id="read-empty-state">
+                            <i data-lucide="file-text"></i>
+                            <p>Dán một liên kết URL và nhấn <strong>Tóm tắt</strong> để AI trích xuất nội dung.</p>
+                        </div>
+
+                        <!-- Skeleton Loading -->
+                        <div class="skeleton-loader hidden" id="read-loader">
+                            <div class="skeleton-line title"></div>
+                            <div class="skeleton-line short"></div>
+                            <div class="skeleton-line paragraph"></div>
+                            <div class="skeleton-line paragraph"></div>
+                        </div>
+
+                        <!-- Vùng hiển thị kết quả -->
+                        <div class="result-display hidden" id="read-result-display">
+                            <div class="result-header">
+                                <span class="badge"><i data-lucide="check-circle-2"></i> Tóm tắt thành công</span>
+                                <button class="btn-icon copy-btn" id="copy-read-btn" title="Sao chép nội dung"><i data-lucide="copy"></i></button>
+                            </div>
+                            <div class="markdown-body" id="read-result-content"></div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <!-- Notification Toast -->
+    <div id="toast" class="toast hidden"></div>
+
+    <script src="app.js"></script>
+</body>
+</html>
